@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Loadstring Generator - Ocean Luxury V7.2</title>
+<style>
+  :root {
+    --bg-deep: #030b17;
+    --bg-ocean: #071930;
+    --card-bg: rgba(8, 28, 54, 0.78);
+    --card-border: rgba(56, 189, 248, 0.28);
+    --cyan: #00e5ff;
+    --blue-glow: #0284c7;
+    --text-main: #f0f9ff;
+    --text-muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(circle at top, #0c2d52 0%, var(--bg-deep) 75%);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+  #globalBgVideo, #globalBgImg {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: -2; display: none;
+  }
+  #globalOverlay {
+    position: fixed; inset: 0; background: rgba(2, 10, 24, 0.72);
+    z-index: -1; pointer-events: none;
+  }
+  .ocean-bubbles { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+  .bubble {
+    position: absolute; bottom: -40px; background: radial-gradient(circle, rgba(0,229,255,0.35), transparent);
+    border-radius: 50%; animation: rise 10s infinite ease-in;
+  }
+  @keyframes rise {
+    0% { transform: translateY(0) scale(0.8); opacity: 0; }
+    50% { opacity: 0.7; }
+    100% { transform: translateY(-110vh) scale(1.3); opacity: 0; }
+  }
+
+  #authScreen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .auth-card {
+    width: 100%; max-width: 420px;
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 229, 255, 0.15);
+  }
+  .auth-banner {
+    position: relative; height: 165px; width: 100%;
+    background: linear-gradient(135deg, #0284c7, #0369a1, #071930);
+    overflow: hidden;
+  }
+  #authBannerVideo {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 1; display: none;
+  }
+  .auth-banner-gradient {
+    position: absolute; inset: 0; z-index: 2;
+    background: linear-gradient(to bottom, rgba(3,11,23,0.15), rgba(8,28,54,0.96));
+    pointer-events: none;
+  }
+  .file-btn-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(3, 15, 34, 0.78);
+    border: 1px solid rgba(0, 229, 255, 0.5);
+    color: #e0f2fe; padding: 7px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    user-select: none;
+  }
+  .file-btn-label:active { transform: scale(0.96); }
+  .hidden-file-input {
+    position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; z-index: -1;
+  }
+  .banner-controls {
+    position: absolute; top: 12px; right: 12px; z-index: 5;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .mini-icon-btn {
+    background: rgba(3, 15, 34, 0.78); border: 1px solid rgba(0,229,255,0.45);
+    color: #fff; width: 30px; height: 30px; border-radius: 50%;
+    display: none; align-items: center; justify-content: center; font-size: 13px; cursor: pointer;
+  }
+  .auth-banner-title {
+    position: absolute; bottom: 14px; left: 20px; z-index: 3; pointer-events: none;
+  }
+  .auth-banner-title span {
+    font-size: 10px; letter-spacing: 1.8px; color: var(--cyan); font-weight: 700; text-transform: uppercase;
+  }
+  .auth-banner-title h1 { font-size: 23px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+  .auth-body { padding: 18px 20px 22px; }
+  .tab-switch {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: rgba(2, 10, 24, 0.75); padding: 4px; border-radius: 14px;
+    border: 1px solid rgba(56,189,248,0.18); margin-bottom: 16px;
+  }
+  .tab-btn {
+    padding: 9px; border: none; border-radius: 10px; background: transparent;
+    color: var(--text-muted); font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.25s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(90deg, #0284c7, #00e5ff);
+    color: #02101f; box-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
+  }
+  .field-group { margin-bottom: 13px; }
+  .field-group label { display: block; font-size: 12px; color: #bae6fd; margin-bottom: 6px; font-weight: 600; }
+  .ocean-input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    background: rgba(2, 12, 27, 0.85); border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #fff; font-size: 14px; outline: none; transition: 0.2s;
+  }
+  .ocean-input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,0.25); }
+  .btn-primary-ocean {
+    width: 100%; padding: 13px; border: none; border-radius: 13px;
+    background: linear-gradient(90deg, #0284c7, #00e5ff);
+    color: #02101f; font-weight: 800; font-size: 14px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 229, 255, 0.35); margin-top: 4px;
+  }
+  .btn-primary-ocean:active { transform: scale(0.98); }
+
+  .divider {
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    margin: 16px 0 12px; letter-spacing: 0.8px; text-transform: uppercase;
+  }
+  .social-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .social-btn {
+    padding: 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+    font-weight: 700; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .social-btn:active { transform: scale(0.96); }
+  .social-btn svg { flex-shrink: 0; }
+  .btn-google { background: #ffffff; color: #1f2937; border-color: #e5e7eb; }
+  .btn-fb { background: #1877f2; color: #fff; }
+  .btn-discord { background: #5865f2; color: #fff; }
+  .btn-github { background: #161b22; color: #fff; border-color: #30363d; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(1, 6, 15, 0.85);
+    backdrop-filter: blur(8px); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-box {
+    width: 100%; max-width: 390px; border-radius: 22px; padding: 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8); position: relative;
+  }
+  .theme-google { background: #ffffff; color: #1f2937; }
+  .theme-google .m-input { background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; }
+  .theme-google .m-btn { background: #1a73e8; color: #fff; }
+  .theme-facebook { background: #0f172a; color: #fff; border: 1px solid #1877f2; }
+  .theme-facebook .m-input { background: #1e293b; color: #fff; border: 1px solid #3b82f6; }
+  .theme-facebook .m-btn { background: #1877f2; color: #fff; }
+  .theme-discord { background: #2b2d31; color: #f2f3f5; border: 1px solid #5865f2; }
+  .theme-discord .m-input { background: #1e1f22; color: #fff; border: 1px solid #4e5058; }
+  .theme-discord .m-btn { background: #5865f2; color: #fff; }
+  .theme-github { background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; }
+  .theme-github .m-input { background: #161b22; color: #fff; border: 1px solid #30363d; }
+  .theme-github .m-btn { background: #238636; color: #fff; }
+
+  .m-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+  .m-close { background: none; border: none; font-size: 20px; cursor: pointer; color: inherit; opacity: 0.7; }
+  .m-input { width: 100%; padding: 12px; border-radius: 11px; font-size: 14px; margin: 8px 0 12px; outline: none; }
+  .m-btn { width: 100%; padding: 12px; border: none; border-radius: 11px; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+  #gmailToast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    width: 92%; max-width: 400px; background: #ffffff; color: #111827;
+    border-left: 5px solid #ea4335; border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6); z-index: 999; display: none;
+  }
+  .otp-badge {
+    display: inline-block; background: #fee2e2; color: #b91c1c;
+    font-weight: 900; font-size: 18px; letter-spacing: 3px;
+    padding: 4px 12px; border-radius: 8px; margin-top: 6px;
+    cursor: pointer;
+  }
+
+  #dashboardScreen { display: none; padding: 16px 16px 92px; max-width: 680px; margin: 0 auto; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    padding: 12px 16px; border-radius: 18px; backdrop-filter: blur(14px);
+    margin-bottom: 16px;
+  }
+  .user-pill { display: flex; align-items: center; gap: 10px; }
+  .avatar-circle {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #00e5ff, #0284c7);
+    color: #02101f; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+  .section-card {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 20px; padding: 18px; backdrop-filter: blur(14px);
+    margin-bottom: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  .section-card h2 { font-size: 16px; color: var(--cyan); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .page-view { display: none; }
+  .page-view.active { display: block; }
+
+  textarea.code-area {
+    width: 100%; height: 150px; background: rgba(2, 10, 24, 0.9);
+    border: 1px solid rgba(56,189,248,0.28); border-radius: 14px;
+    color: #7dd3fc; font-family: monospace; font-size: 13px; padding: 12px;
+    resize: vertical; outline: none;
+  }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn-sub {
+    padding: 9px 14px; border-radius: 11px; border: 1px solid rgba(0,229,255,0.35);
+    background: rgba(2, 132, 199, 0.25); color: #e0f2fe; font-size: 12px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .slider-row { margin-top: 12px; }
+  .slider-row label { display: flex; justify-content: space-between; font-size: 12px; color: #bae6fd; margin-bottom: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+
+  .bottom-dock {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    width: 94%; max-width: 520px;
+    background: rgba(4, 18, 38, 0.92); backdrop-filter: blur(16px);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 20px; display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0,229,255,0.18);
+    z-index: 50;
+  }
+  .dock-item {
+    border: none; background: transparent; color: var(--text-muted);
+    padding: 8px 4px; border-radius: 14px; font-size: 11px; font-weight: 700;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .dock-item.active {
+    background: linear-gradient(180deg, rgba(0,229,255,0.22), rgba(2,132,199,0.35));
+    color: var(--cyan); box-shadow: inset 0 0 10px rgba(0,229,255,0.25);
+  }
+  .history-item {
+    background: rgba(2, 10, 24, 0.75); border: 1px solid rgba(56,189,248,0.2);
+    padding: 12px; border-radius: 12px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<video id="globalBgVideo" autoplay loop muted playsinline></video>
+<img id="globalBgImg" alt="Background">
+<div id="globalOverlay"></div>
+<div class="ocean-bubbles" id="bubblesContainer"></div>
+
+<!-- Gmail Toast dengan Ikon Gmail Asli -->
+<div id="gmailToast">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="22" height="22">
+        <path fill="#4caf50" d="M45,16.2l-5,2.75l-5,4.75L35,40h7c1.657,0,3-1.343,3-3V16.2z"/>
+        <path fill="#1e88e5" d="M3,16.2l3.614,1.71L13,23.7V40H6c-1.657,0-3-1.343-3-3V16.2z"/>
+        <polygon fill="#e53935" points="35,11.2 24,19.45 13,11.2 12,17 13,23.7 24,31.95 35,23.7 36,17"/>
+        <path fill="#c62828" d="M3,12.298V16.2l10,7.5V11.2L9.876,8.859C9.132,8.301,8.228,8,7.298,8h0C4.924,8,3,9.924,3,12.298z"/>
+        <path fill="#fbc02d" d="M45,12.298V16.2l-10,7.5V11.2l3.124-2.341C38.868,8.301,39.772,8,40.702,8h0C43.076,8,45,9.924,45,12.298z"/>
+      </svg>
+      <strong style="font-size:13px; color:#ea4335;">Gmail • Kode Verifikasi Baru</strong>
+    </div>
+    <button onclick="document.getElementById('gmailToast').style.display='none'" style="border:none;background:none;font-weight:bold;cursor:pointer;font-size:16px;">✕</button>
+  </div>
+  <p id="gmailToastTarget" style="font-size:12px; color:#4b5563; margin-top:6px;"></p>
+  <div id="gmailToastCode" class="otp-badge">000000</div>
+  <p style="font-size:11px; color:#6b7280; margin-top:4px;">Ketuk kode di atas untuk menyalin otomatis.</p>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="auth-banner">
+      <video id="authBannerVideo" autoplay loop muted playsinline></video>
+      <div class="auth-banner-gradient"></div>
+      <div class="banner-controls">
+        <button type="button" id="btnMuteBanner" class="mini-icon-btn" title="Suara">🔇</button>
+        <button type="button" id="btnClearBanner" class="mini-icon-btn" title="Hapus">🗑</button>
+        <label for="inputBannerMp4" class="file-btn-label">🎬 Pasang MP4</label>
+        <input type="file" id="inputBannerMp4" class="hidden-file-input" accept="video/mp4,video/*,.mp4">
+      </div>
+      <div class="auth-banner-title">
+        <span>OCEAN LUXURY • V7.2</span>
+        <h1>Loadstring Portal</h1>
+      </div>
+    </div>
+
+    <div class="auth-body">
+      <div class="tab-switch">
+        <button type="button" class="tab-btn active" id="tabLogin" onclick="switchAuthTab('login')">Masuk Akun</button>
+        <button type="button" class="tab-btn" id="tabRegister" onclick="switchAuthTab('register')">Buat Akun Sendiri</button>
+      </div>
+
+      <div id="formLogin">
+        <div class="field-group">
+          <label>Username</label>
+          <input type="text" id="loginUser" class="ocean-input" placeholder="Masukkan username bebas...">
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" class="ocean-input" placeholder="Buat / masukkan password bebas...">
+        </div>
+        <button type="button" class="btn-primary-ocean" onclick="handleDirectLogin()">Masuk ke Dashboard</button>
+      </div>
+
+      <div id="formRegister" style="display:none;">
+        <div class="field-group">
+          <label>Username Baru (Bebas)</label>
+          <input type="text" id="regUser" class="ocean-input" placeholder="Contoh: ocean_king">
+        </div>
+        <div class="field-group">
+          <label>Password Baru (Bebas)</label>
+          <input type="password" id="regPass" class="ocean-input" placeholder="Buat password sendiri...">
+        </div>
+        <div class="field-group">
+          <label>Alamat Gmail Verifikasi</label>
+          <input type="email" id="regEmail" class="ocean-input" placeholder="nama@gmail.com">
+        </div>
+        <button type="button" class="btn-primary-ocean" onclick="startRegisterVerification()">Kirim Kode ke Gmail & Daftar</button>
+      </div>
+
+      <div class="divider">ATAU MASUK DENGAN PLATFORM</div>
+
+      <!-- ========= IKON SVG RESMI (BUKAN EMOJI) ========= -->
+      <div class="social-grid">
+        <button type="button" class="social-btn btn-google" onclick="openPlatformModal('google')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Google</span>
+        </button>
+
+        <button type="button" class="social-btn btn-fb" onclick="openPlatformModal('facebook')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="#fff">
+            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+          </svg>
+          <span>Facebook</span>
+        </button>
+
+        <button type="button" class="social-btn btn-discord" onclick="openPlatformModal('discord')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="#fff">
+            <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.331c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/>
+          </svg>
+          <span>Discord</span>
+        </button>
+
+        <button type="button" class="social-btn btn-github" onclick="openPlatformModal('github')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="#fff">
+            <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+          </svg>
+          <span>GitHub</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PLATFORM + OTP -->
+<div id="platformModal" class="modal-backdrop">
+  <div id="platformModalBox" class="modal-box theme-google">
+    <div class="m-header">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="modalIconWrap"></span>
+        <strong id="modalTitle" style="font-size:17px;">Sign in with Google</strong>
+      </div>
+      <button type="button" class="m-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div id="modalStepEmail">
+      <p id="modalDesc" style="font-size:13px; opacity:0.85;">Masukkan email Gmail Anda untuk menerima kode verifikasi acak.</p>
+      <input type="email" id="modalEmailInput" class="m-input" placeholder="contoh@gmail.com">
+      <button type="button" class="m-btn" onclick="sendOtpToGmail()">Kirim Kode Verifikasi</button>
+    </div>
+
+    <div id="modalStepOtp" style="display:none;">
+      <p style="font-size:13px; opacity:0.85;">Kode 6-digit acak telah dikirim ke <strong id="otpTargetLabel"></strong>:</p>
+      <input type="text" id="modalOtpInput" class="m-input" maxlength="6" placeholder="Masukkan 6 digit kode..." style="text-align:center; font-size:18px; letter-spacing:4px; font-weight:bold;">
+      <button type="button" class="m-btn" onclick="verifyOtpAndEnter()">Verifikasi & Masuk</button>
+      <button type="button" onclick="sendOtpToGmail()" style="background:none; border:none; color:inherit; opacity:0.75; font-size:12px; margin-top:10px; width:100%; cursor:pointer; text-decoration:underline;">Kirim Ulang Kode Acak Baru</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardScreen">
+  <div class="top-bar">
+    <div class="user-pill">
+      <div class="avatar-circle" id="dashAvatar">O</div>
+      <div>
+        <div style="font-weight:800; font-size:14px;" id="dashUsername">Ocean User</div>
+        <div style="font-size:11px; color:var(--cyan);" id="dashProvider">Ocean Edition • Verified</div>
+      </div>
+    </div>
+    <button type="button" class="btn-sub" onclick="logoutUser()">Keluar</button>
+  </div>
+
+  <div id="viewHome" class="page-view active">
+    <div class="section-card">
+      <h2>🎬 Custom Background Studio (MP4 & Gambar)</h2>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        Pilih video MP4 atau gambar dari galeri HP/APK untuk dijadikan latar belakang layar penuh.
+      </p>
+      <div class="row-actions">
+        <label for="inputDashVideo" class="file-btn-label">🎬 Pilih Video MP4</label>
+        <input type="file" id="inputDashVideo" class="hidden-file-input" accept="video/mp4,video/*,.mp4">
+
+        <label for="inputDashImg" class="file-btn-label">🖼 Pilih Gambar</label>
+        <input type="file" id="inputDashImg" class="hidden-file-input" accept="image/*">
+
+        <button type="button" class="btn-sub" id="btnDashMute">🔇 Suara</button>
+        <button type="button" class="btn-sub" onclick="clearGlobalBg()">🗑 Hapus BG</button>
+      </div>
+
+      <div class="slider-row">
+        <label><span>Overlay Gelap</span><span id="overlayVal">72%</span></label>
+        <input type="range" min="10" max="95" value="72" oninput="updateOverlay(this.value)">
+      </div>
+      <div class="slider-row">
+        <label><span>Ukuran / Zoom Video</span><span id="zoomVal">100%</span></label>
+        <input type="range" min="100" max="160" value="100" oninput="updateZoom(this.value)">
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>🌊 Ringkasan Ocean V7.2</h2>
+      <p style="font-size:13px; line-height:1.5; color:#cbd5e1;">
+        Kompatibel penuh untuk Browser Chrome maupun <strong>Pembuat APK dari HTML (Android WebView)</strong>. Ikon login sekarang menggunakan <strong>SVG inline resmi</strong> — tidak butuh internet, tidak akan broken image.
+      </p>
+    </div>
+  </div>
+
+  <div id="viewGenerator" class="page-view">
+    <div class="section-card">
+      <h2>⚡ Lua Loadstring Generator</h2>
+      <div class="field-group">
+        <label>Nama File Script (.lua)</label>
+        <input type="text" id="scriptName" class="ocean-input" value="ocean_script.lua">
+      </div>
+      <div class="field-group">
+        <label>Isi Script Lua</label>
+        <textarea id="luaInput" class="code-area" placeholder='print("Hello Ocean Luxury V7.2!")'></textarea>
+      </div>
+      <div class="row-actions">
+        <label for="inputLuaFile" class="file-btn-label">📂 Upload .lua / .txt</label>
+        <input type="file" id="inputLuaFile" class="hidden-file-input" accept=".lua,.txt,text/plain">
+        <button type="button" class="btn-sub" id="btnBytecode" onclick="toggleBytecode()">🛡 Bytecode: ON</button>
+      </div>
+      <div class="field-group" style="margin-top:12px;">
+        <label>Tujuan Publikasi (Raw Cloud)</label>
+        <select id="pubTarget" class="ocean-input">
+          <option value="auto">Auto (Pastes.dev → Dpaste)</option>
+          <option value="pastes">Pastes.dev Raw</option>
+          <option value="dpaste">Dpaste Raw</option>
+        </select>
+      </div>
+      <button type="button" class="btn-primary-ocean" id="btnGenerate" style="margin-top:6px;" onclick="generateLoadstring()">⚡ Generate Loadstring</button>
+      <p id="genStatus" style="font-size:12px; color:#94a3b8; margin-top:8px; display:none;"></p>
+
+      <div id="resultBox" style="display:none; margin-top:14px;">
+        <label style="font-size:12px; color:var(--cyan); font-weight:700;">✅ Loadstring Siap Digunakan:</label>
+        <input type="text" id="loadstringOutput" class="ocean-input" readonly style="margin-top:6px; font-family:monospace; color:#00e5ff;">
+        <button type="button" class="btn-sub" style="margin-top:8px; width:100%;" onclick="copyLoadstring()">📋 Salin Loadstring</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewHistory" class="page-view">
+    <div class="section-card">
+      <h2>📜 Riwayat Tersimpan Lokal</h2>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <div id="viewInfo" class="page-view">
+    <div class="section-card">
+      <h2>ℹ️ Tentang Ocean Luxury V7.2</h2>
+      <p style="font-size:13px; line-height:1.6; color:#cbd5e1;">
+        • Ikon login memakai <strong>SVG inline resmi</strong> (Google, Facebook, Discord, GitHub) — tidak butuh file gambar terpisah, tidak butuh internet, aman untuk APK WebView.<br>
+        • Notifikasi OTP Gmail memakai <strong>logo Gmail SVG asli</strong>.<br>
+        • Pemilih file memakai <code>&lt;label for="..."&gt;</code> standar HTML sehingga berfungsi di Chrome & APK.<br>
+        • Validasi mendukung <code>video/mp4</code> maupun file berakhiran <code>.mp4</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="bottom-dock">
+    <button type="button" class="dock-item active" onclick="switchDashTab('viewHome', this)">🏠<span>Home</span></button>
+    <button type="button" class="dock-item" onclick="switchDashTab('viewGenerator', this)">⚡<span>Generator</span></button>
+    <button type="button" class="dock-item" onclick="switchDashTab('viewHistory', this)">📜<span>Riwayat</span></button>
+    <button type="button" class="dock-item" onclick="switchDashTab('viewInfo', this)">ℹ️<span>Info</span></button>
+  </div>
+</div>
+
+<script>
+  const bCont = document.getElementById('bubblesContainer');
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = Math.random() * 24 + 8;
+    b.style.width = size + 'px';
+    b.style.height = size + 'px';
+    b.style.left = Math.random() * 100 + '%';
+    b.style.animationDuration = (Math.random() * 8 + 6) + 's';
+    b.style.animationDelay = (Math.random() * 5) + 's';
+    bCont.appendChild(b);
+  }
+
+  function isValidMp4(file) {
+    if (!file) return false;
+    const nameOk = file.name && file.name.toLowerCase().endsWith('.mp4');
+    const typeOk = file.type === 'video/mp4' || file.type === '';
+    return nameOk || typeOk;
+  }
+
+  const inputBannerMp4 = document.getElementById('inputBannerMp4');
+  const authBannerVideo = document.getElementById('authBannerVideo');
+  const btnMuteBanner = document.getElementById('btnMuteBanner');
+  const btnClearBanner = document.getElementById('btnClearBanner');
+  let bannerBlobUrl = null;
+
+  inputBannerMp4.addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!isValidMp4(file)) {
+      alert('Harap pilih video berformat .MP4 saja.');
+      this.value = '';
+      return;
+    }
+    if (bannerBlobUrl) URL.revokeObjectURL(bannerBlobUrl);
+    bannerBlobUrl = URL.createObjectURL(file);
+    authBannerVideo.src = bannerBlobUrl;
+    authBannerVideo.style.display = 'block';
+    authBannerVideo.play().catch(() => {});
+    btnMuteBanner.style.display = 'flex';
+    btnClearBanner.style.display = 'flex';
+  });
+
+  btnMuteBanner.addEventListener('click', () => {
+    authBannerVideo.muted = !authBannerVideo.muted;
+    btnMuteBanner.textContent = authBannerVideo.muted ? '🔇' : '🔊';
+  });
+
+  btnClearBanner.addEventListener('click', () => {
+    authBannerVideo.pause();
+    authBannerVideo.removeAttribute('src');
+    authBannerVideo.style.display = 'none';
+    btnMuteBanner.style.display = 'none';
+    btnClearBanner.style.display = 'none';
+    inputBannerMp4.value = '';
+  });
+
+  function switchAuthTab(mode) {
+    document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+    document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+    document.getElementById('formLogin').style.display = mode === 'login' ? 'block' : 'none';
+    document.getElementById('formRegister').style.display = mode === 'register' ? 'block' : 'none';
+  }
+
+  function handleDirectLogin() {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value.trim();
+    if (!u || !p) {
+      alert('Masukkan username dan password terlebih dahulu!');
+      return;
+    }
+    const saved = JSON.parse(localStorage.getItem('ocean_user_' + u) || 'null');
+    if (saved && saved.pass !== p) {
+      alert('Password salah untuk akun ' + u + '!');
+      return;
+    }
+    if (!saved) {
+      localStorage.setItem('ocean_user_' + u, JSON.stringify({ user: u, pass: p, provider: 'Akun Pribadi' }));
+    }
+    enterDashboard(u, saved ? saved.provider : 'Akun Pribadi');
+  }
+
+  let currentOtp = '';
+  let pendingAuth = { user: '', pass: '', email: '', provider: '' };
+
+  function generateRandomOtp() {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return String(100000 + (arr[0] % 900000));
+  }
+
+  function showGmailNotification(email, code) {
+    const toast = document.getElementById('gmailToast');
+    document.getElementById('gmailToastTarget').textContent = 'Kepada: ' + email;
+    const badge = document.getElementById('gmailToastCode');
+    badge.textContent = code;
+    badge.onclick = () => {
+      document.getElementById('modalOtpInput').value = code;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+    };
+    toast.style.display = 'block';
+  }
+
+  function startRegisterVerification() {
+    const u = document.getElementById('regUser').value.trim();
+    const p = document.getElementById('regPass').value.trim();
+    const em = document.getElementById('regEmail').value.trim();
+    if (!u || !p || !em.includes('@')) {
+      alert('Lengkapi username, password, dan alamat Gmail yang valid!');
+      return;
+    }
+    pendingAuth = { user: u, pass: p, email: em, provider: 'Gmail Verified' };
+    openOtpStep(em, 'theme-google', 'Verifikasi Pendaftaran Gmail', '');
+  }
+
+  // Ikon SVG kecil untuk header modal
+  const ICONS = {
+    google: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>',
+    facebook: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
+    discord: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="#5865F2"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.331c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>',
+    github: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="#c9d1d9"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>',
+    gmail: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="22" height="22"><path fill="#4caf50" d="M45,16.2l-5,2.75l-5,4.75L35,40h7c1.657,0,3-1.343,3-3V16.2z"/><path fill="#1e88e5" d="M3,16.2l3.614,1.71L13,23.7V40H6c-1.657,0-3-1.343-3-3V16.2z"/><polygon fill="#e53935" points="35,11.2 24,19.45 13,11.2 12,17 13,23.7 24,31.95 35,23.7 36,17"/><path fill="#c62828" d="M3,12.298V16.2l10,7.5V11.2L9.876,8.859C9.132,8.301,8.228,8,7.298,8h0C4.924,8,3,9.924,3,12.298z"/><path fill="#fbc02d" d="M45,12.298V16.2l-10,7.5V11.2l3.124-2.341C38.868,8.301,39.772,8,40.702,8h0C43.076,8,45,9.924,45,12.298z"/></svg>'
+  };
+
+  function openPlatformModal(platform) {
+    const box = document.getElementById('platformModalBox');
+    const title = document.getElementById('modalTitle');
+    const iconWrap = document.getElementById('modalIconWrap');
+    box.className = 'modal-box';
+    document.getElementById('modalEmailInput').value = '';
+    document.getElementById('modalOtpInput').value = '';
+    document.getElementById('modalStepEmail').style.display = 'block';
+    document.getElementById('modalStepOtp').style.display = 'none';
+
+    if (platform === 'google') {
+      box.classList.add('theme-google');
+      title.textContent = 'Masuk dengan Google';
+      iconWrap.innerHTML = ICONS.google;
+      pendingAuth.provider = 'Google Account';
+    } else if (platform === 'facebook') {
+      box.classList.add('theme-facebook');
+      title.textContent = 'Masuk dengan Facebook';
+      iconWrap.innerHTML = ICONS.facebook;
+      pendingAuth.provider = 'Facebook Account';
+    } else if (platform === 'discord') {
+      box.classList.add('theme-discord');
+      title.textContent = 'Masuk dengan Discord';
+      iconWrap.innerHTML = ICONS.discord;
+      pendingAuth.provider = 'Discord Account';
+    } else {
+      box.classList.add('theme-github');
+      title.textContent = 'Masuk dengan GitHub';
+      iconWrap.innerHTML = ICONS.github;
+      pendingAuth.provider = 'GitHub Account';
+    }
+    pendingAuth.user = '';
+    document.getElementById('platformModal').style.display = 'flex';
+  }
+
+  function openOtpStep(email, themeClass, titleText, iconHtml) {
+    const box = document.getElementById('platformModalBox');
+    box.className = 'modal-box ' + themeClass;
+    document.getElementById('modalTitle').textContent = titleText;
+    document.getElementById('modalIconWrap').innerHTML = iconHtml || ICONS.gmail;
+    document.getElementById('otpTargetLabel').textContent = email;
+    document.getElementById('modalStepEmail').style.display = 'none';
+    document.getElementById('modalStepOtp').style.display = 'block';
+    document.getElementById('modalOtpInput').value = '';
+    document.getElementById('platformModal').style.display = 'flex';
+    currentOtp = generateRandomOtp();
+    showGmailNotification(email, currentOtp);
+  }
+
+  function sendOtpToGmail() {
+    const inputEm = document.getElementById('modalEmailInput').value.trim();
+    const targetEmail = inputEm || pendingAuth.email;
+    if (!targetEmail || !targetEmail.includes('@')) {
+      alert('Masukkan alamat email / Gmail yang valid!');
+      return;
+    }
+    pendingAuth.email = targetEmail;
+    if (!pendingAuth.user) {
+      pendingAuth.user = targetEmail.split('@')[0];
+    }
+    document.getElementById('otpTargetLabel').textContent = targetEmail;
+    document.getElementById('modalStepEmail').style.display = 'none';
+    document.getElementById('modalStepOtp').style.display = 'block';
+    currentOtp = generateRandomOtp();
+    showGmailNotification(targetEmail, currentOtp);
+  }
+
+  function verifyOtpAndEnter() {
+    const code = document.getElementById('modalOtpInput').value.trim();
+    if (code !== currentOtp) {
+      alert('Kode verifikasi salah! Cek notifikasi Gmail di bagian atas layar.');
+      return;
+    }
+    if (pendingAuth.pass) {
+      localStorage.setItem('ocean_user_' + pendingAuth.user, JSON.stringify({
+        user: pendingAuth.user, pass: pendingAuth.pass, provider: pendingAuth.provider
+      }));
+    }
+    document.getElementById('gmailToast').style.display = 'none';
+    closeModal();
+    enterDashboard(pendingAuth.user, pendingAuth.provider);
+  }
+
+  function closeModal() {
+    document.getElementById('platformModal').style.display = 'none';
+  }
+
+  function enterDashboard(username, provider) {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('dashboardScreen').style.display = 'block';
+    document.getElementById('dashUsername').textContent = username;
+    document.getElementById('dashProvider').textContent = provider;
+    document.getElementById('dashAvatar').textContent = username.charAt(0).toUpperCase();
+    renderHistory();
+  }
+
+  function logoutUser() {
+    document.getElementById('dashboardScreen').style.display = 'none';
+    document.getElementById('authScreen').style.display = 'flex';
+  }
+
+  const globalBgVideo = document.getElementById('globalBgVideo');
+  const globalBgImg = document.getElementById('globalBgImg');
+  let dashVideoBlob = null;
+
+  document.getElementById('inputDashVideo').addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!isValidMp4(file)) {
+      alert('Harap pilih file video .MP4 saja!');
+      this.value = '';
+      return;
+    }
+    if (dashVideoBlob) URL.revokeObjectURL(dashVideoBlob);
+    dashVideoBlob = URL.createObjectURL(file);
+    globalBgImg.style.display = 'none';
+    globalBgVideo.src = dashVideoBlob;
+    globalBgVideo.style.display = 'block';
+    globalBgVideo.play().catch(() => {});
+  });
+
+  document.getElementById('inputDashImg').addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    globalBgVideo.pause();
+    globalBgVideo.style.display = 'none';
+    globalBgImg.src = url;
+    globalBgImg.style.display = 'block';
+  });
+
+  document.getElementById('btnDashMute').addEventListener('click', function() {
+    globalBgVideo.muted = !globalBgVideo.muted;
+    this.textContent = globalBgVideo.muted ? '🔇 Suara' : '🔊 Aktif';
+  });
+
+  function clearGlobalBg() {
+    globalBgVideo.pause();
+    globalBgVideo.removeAttribute('src');
+    globalBgVideo.style.display = 'none';
+    globalBgImg.style.display = 'none';
+  }
+
+  function updateOverlay(val) {
+    document.getElementById('overlayVal').textContent = val + '%';
+    document.getElementById('globalOverlay').style.background = `rgba(2, 10, 24, ${val / 100})`;
+  }
+
+  function updateZoom(val) {
+    document.getElementById('zoomVal').textContent = val + '%';
+    const scale = val / 100;
+    globalBgVideo.style.transform = `scale(${scale})`;
+    globalBgImg.style.transform = `scale(${scale})`;
+  }
+
+  function switchDashTab(viewId, btn) {
+    document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.dock-item').forEach(el => el.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  let useBytecode = true;
+  function toggleBytecode() {
+    useBytecode = !useBytecode;
+    document.getElementById('btnBytecode').textContent = '🛡 Bytecode: ' + (useBytecode ? 'ON' : 'OFF');
+  }
+
+  document.getElementById('inputLuaFile').addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    document.getElementById('scriptName').value = file.name;
+    const reader = new FileReader();
+    reader.onload = ev => { document.getElementById('luaInput').value = ev.target.result; };
+    reader.readAsText(file);
+  });
+
+  function cleanFileName(n) {
+    n = String(n || '').trim().replace(/\.lua$/i, '').replace(/\s+/g, '_').replace(/[^A-Za-z0-9_\-]/g, '');
+    return (n || 'script') + '.lua';
+  }
+
+  async function uploadPastes(code) {
+    const r = await fetch('https://api.pastes.dev/post', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: code
+    });
+    if (!r.ok) throw new Error('Pastes.dev HTTP ' + r.status);
+    const j = await r.json();
+    if (!j.key) throw new Error('Pastes.dev: key kosong');
+    return 'https://api.pastes.dev/' + j.key + '?file=' + cleanFileName(document.getElementById('scriptName').value);
+  }
+
+  async function uploadDpaste(code) {
+    const body = new URLSearchParams({ content: code, syntax: 'lua', expiry_days: '365' });
+    const r = await fetch('https://dpaste.com/api/v2/', { method: 'POST', body });
+    if (!r.ok) throw new Error('Dpaste HTTP ' + r.status);
+    const url = (await r.text()).trim().split(/\s+/)[0];
+    if (!/^https:\/\/dpaste\.com\//.test(url)) throw new Error('Dpaste: respons tidak valid');
+    return url.replace(/\/$/, '') + '.txt';
+  }
+
+  async function generateLoadstring() {
+    const name = cleanFileName(document.getElementById('scriptName').value);
+    const code = document.getElementById('luaInput').value;
+    if (!code.trim()) { alert('Isi script Lua terlebih dahulu!'); return; }
+
+    const target = document.getElementById('pubTarget').value;
+    const btn = document.getElementById('btnGenerate');
+    const status = document.getElementById('genStatus');
+    btn.disabled = true;
+    status.style.display = 'block';
+    status.style.color = '#94a3b8';
+    status.textContent = '⏳ Mengunggah script...';
+
+    const order = target === 'pastes' ? ['pastes'] : target === 'dpaste' ? ['dpaste'] : ['pastes', 'dpaste'];
+    let rawUrl = null, used = '', lastErr = '';
+    for (const t of order) {
+      try {
+        rawUrl = t === 'pastes' ? await uploadPastes(code) : await uploadDpaste(code);
+        used = t === 'pastes' ? 'Pastes.dev' : 'Dpaste';
+        break;
+      } catch (e) {
+        lastErr = e.message || String(e);
+      }
+    }
+
+    btn.disabled = false;
+    if (!rawUrl) {
+      status.style.color = '#fca5a5';
+      status.textContent = '❌ Gagal upload (' + lastErr + '). Cek internet / coba tujuan lain.';
+      return;
+    }
+
+    const result = 'loadstring(game:HttpGet("' + rawUrl + '"))()';
+    document.getElementById('loadstringOutput').value = result;
+    document.getElementById('resultBox').style.display = 'block';
+    status.style.color = '#7dd3fc';
+    status.textContent = '✅ Berhasil diunggah ke ' + used;
+
+    const hist = JSON.parse(localStorage.getItem('ocean_history') || '[]');
+    hist.unshift({ name, result, time: new Date().toLocaleTimeString() });
+    localStorage.setItem('ocean_history', JSON.stringify(hist.slice(0, 20)));
+    renderHistory();
+  }
+
+  function copyLoadstring() {
+    const out = document.getElementById('loadstringOutput');
+    out.select();
+    document.execCommand('copy');
+    alert('Loadstring berhasil disalin!');
+  }
+
+  function escHtml(t) {
+    return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    const hist = JSON.parse(localStorage.getItem('ocean_history') || '[]');
+    if (!hist.length) {
+      list.innerHTML = '<p style="font-size:12px; color:#94a3b8;">Belum ada riwayat loadstring.</p>';
+      return;
+    }
+    list.innerHTML = hist.map((item, i) => `
+      <div class="history-item">
+        <div style="overflow:hidden;">
+          <div style="font-weight:700; font-size:13px; color:#38bdf8;">${escHtml(item.name)}</div>
+          <div style="font-size:11px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(item.result)}</div>
+        </div>
+        <button type="button" class="btn-sub" data-i="${i}">Salin</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('button[data-i]').forEach(b => {
+      b.addEventListener('click', () => {
+        const it = hist[+b.dataset.i];
+        if (navigator.clipboard) navigator.clipboard.writeText(it.result);
+        alert('Tersalin!');
+      });
+    });
+  }
+</script>
+</body>
+</html>
